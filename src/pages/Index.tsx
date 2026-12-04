@@ -1,4 +1,5 @@
 
+import posthog from 'posthog-js';
 import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Hero from '../components/Hero';
@@ -18,6 +19,22 @@ const Index = () => {
     }, 500);
     
     return () => clearTimeout(timer);
+  }, []);
+
+  // section_viewed: qué secciones llegan a ver (embudo de engagement en PostHog)
+  useEffect(() => {
+    if (!posthog.__loaded) return; // sin VITE_POSTHOG_KEY no se mide
+    const seen = new Set<string>();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(({ isIntersecting, target }) => {
+        if (isIntersecting && !seen.has(target.id)) {
+          seen.add(target.id);
+          posthog.capture('section_viewed', { section: target.id });
+        }
+      });
+    }, { threshold: 0.4 });
+    document.querySelectorAll('section[id]').forEach((s) => observer.observe(s));
+    return () => observer.disconnect();
   }, []);
 
   return (
